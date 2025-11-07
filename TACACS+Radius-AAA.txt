@@ -1,0 +1,131 @@
+Configurar IP no roteador:
+
+Router>	enable	habilita comandos
+Router#	configure terminal	modo de configuração
+config#	interface FastEhternet 0/0	entra na interface local do Router0 (FastEthernet0/0)
+config-if#	ip address 192.168.1.1 255.255.255.0	define o IP local do roteador
+config-if#	no shutdown	sobe a interface
+
+
+
+
+Configurar o servidor TACACS
+- acessar a guia SERVICES no servidor
+- acessar a opção AAA
+	Network configuration (configure a rede com dados do roteador)
+		- Client Name: R1	(nome de host definido no Router)
+		- Client IP: 192.168.1.1	(IP do Router)
+		- Secret: mypass	(senha configurada na função TACACS+/AAA no Router)
+		- Service type: TACACS
+			- clique no botão ADD e adicione o client R1
+	User setup (adicione 3 usuários)
+		usuário: joao senha: 1234
+		usuário: maria senha: 1234
+		usuário: jose senha: 1234
+
+
+
+
+
+Configurar o Router para rodas autenticação baseada em TACACS
+Configurar o Router com um nome de host para uso no servidor TACACS
+Router>	enable	habilita comandos
+Router#	configure terminal	modo de configuração
+Router#	host R1	define o nome de host deste roteador (para uso no servidor TACACS)
+R1(config)#	aaa new-model	inicia um modelo novo no host R1 do Router
+R1(config)#	aaa authentication login myauth group tacacs+ local	indica a função de autenticação por grupo baseada em TACACS+ e AAA na rede local
+R1(config)#	tacacs-server host 192.168.1.10 key mypass	indica o IP do server TACACS e a senha (mypass) que será usada
+R1(config)#	enable password cisco	(O servidor Radius no packet tracer é limitado. Não permite que se crie uma lista com o nível de acesso dos usuários. Durante os testes de conexão, para que o comando enable funcione de dentro do telnet do Router, é preciso definir uma senha para o enable. Aqui estamos definindo a senha cisco)
+
+Configurar as linhas vty no Router
+R1(config)#	vty 0 4
+R1(config-line)#	login authentication myauth	(define o tipo de autenticação)
+R1(config-line)#	exit
+R1(config)#	
+
+
+Testes de autenticação nos PC
+
+PC2 (prompt comando)
+- telnet 192.168.1.1
+- username: joao
+- Password: 1234	(acesso ao Router: R1>)
+- enable	(habilita comandos no Router: R1#)
+- password	(cisco) - a senha habilita acesso ao Router
+- configure terminal	é permitido alterar configurações do roteador (R1(config)#)
+- exit	(R1#)
+- show aaa sessions	(mostra as seções acessadas no servidor TACACS)
+
+PC3 (prompt comando)
+- telnet 192.168.1.1
+- username: maria
+- Password: 1234	(acesso ao Router: R1>)
+- enable	(habilita comandos no Router: R1#)
+- password	(cisco) - a senha habilita acesso ao Router
+- configure terminal	é permitido alterar configurações do roteador (R1(config)#)
+
+PC4 (prompt comando)
+- telnet 192.168.1.1
+- username: jose
+- Password: 1234	(acesso ao Router: R1>)
+- enable	(habilita comandos no Router: R1#)
+- password	(cisco) - a senha habilita acesso ao Router
+- configure terminal	é permitido alterar configurações do roteador (R1(config)#)
+
+Verficar usuários logados pela CLI do Router
+- exit
+R1#	show aaa sessions
+
+
+==========================
+
+Radius
+
+Servidor Radius
+- acessar a guia SERVICES no servidor
+- acessar a opção AAA
+	Network configuration (configure a rede com dados do roteador)
+		- Client Name: R2	(nome de host definido no Router)
+		- Client IP: 192.168.3.1	(IP do Router)
+		- Secret: mypass	(senha configurada na função AAA no Router)
+		- Service type: RAdius
+			- clique no botão ADD e adicione o client R1
+	User setup (adicione 1 usuário)
+		usuário: joao senha: 1234	(clique em On para o serviço começar a funcionar)
+
+
+
+Configurar o Router para rodar autenticação baseada em Radius
+Configurar o Router com um nome de host para uso no servidor RADIUS
+Router>	enable	habilita comandos
+Router#	configure terminal	modo de configuração
+Router#	host R2	define o nome de host deste roteador (para uso no servidor Radius)
+R2(config)#	aaa new-model	inicia um modelo novo no host R1 do Router
+R2(config)#	radius-server host 192.168.3.2 key	(IP do radius e chave compartilhada (mypass))
+R2(config)#	aaa authentication login default group radius local	indica a função de autenticação por grupo baseada em Radius e AAA na rede local
+R2(config)#	enable secret cisco	(O servidor Radius no packet tracer é limitado. Não permite que se crie uma lista com o nível de acesso dos usuários. Durante os testes de conexão, para que o comando enable funcione de dentro do telnet do Router, é preciso definir uma senha para o enable. Aqui estamos definindo a senha cisco)
+R2(config)#	end
+R2#	show run	(para ver a configuração)
+R2#	configure terminal
+
+Configurar as linhas vty no Router
+R2(config)#	line vty 0 4
+R2(config-line)#	login authentication default	(define o tipo de autenticação)
+R2(config-line)#	end
+R2#	write memory	(salva a configuração para reinício)
+R2#	show run	(para ver a configuração)
+
+
+Testes de autenticação no PC
+PC5 (Telnet): 192.168.2.1
+- username: joao
+- Password: 1234	(acesso ao Router: R2>)
+- enable	(habilita comandos no Router: R2# - vai pedir a senha)
+- password	(cisco) - a senha habilita acesso ao Router
+- show run	(mostra a configuração)
+- configure terminal	é permitido alterar configurações do roteador (R1(config)#)
+- exit	(R1#)
+- show radius sessions	(mostra as seções acessadas no servidor TACACS)
+
+
+
